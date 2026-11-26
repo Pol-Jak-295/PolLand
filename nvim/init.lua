@@ -17,6 +17,101 @@ vim.opt.rtp:prepend(lazypath)
 -- plugins
 require("lazy").setup({
 
+  -- LSP CONFIG
+  {
+    "neovim/nvim-lspconfig",
+    config = function()
+      -- Basic LSP keymaps (optional, but recommended)
+      vim.api.nvim_create_autocmd('LspAttach', {
+        callback = function(args)
+          local bufnr = args.buf
+          local opts = { buffer = bufnr }
+          vim.keymap.set('n', 'gd', vim.lsp.buf.definition, opts)
+          vim.keymap.set('n', 'K', vim.lsp.buf.hover, opts)
+          vim.keymap.set('n', '<leader>rn', vim.lsp.buf.rename, opts)
+        end,
+      })
+
+      -- Enable Python language server (pyright)
+      -- You also have C/C++ and Lua configured in treesitter, and can similarly add clangd, lua_ls, etc.
+      vim.lsp.config('pyright', {})
+      vim.lsp.enable('pyright')
+    end,
+  },
+
+
+
+  {
+  "williamboman/mason.nvim",
+  config = function()
+    require("mason").setup()
+  end,
+  },
+  {
+  "williamboman/mason-lspconfig.nvim",
+  dependencies = { "williamboman/mason.nvim", "neovim/nvim-lspconfig" },
+  config = function()
+    require("mason-lspconfig").setup({
+      ensure_installed = { "pyright" },
+    })
+  end,
+  },
+
+
+  -- LSP SIGNATURE HINT
+  {
+  "ray-x/lsp_signature.nvim",
+  event = "InsertEnter",
+  opts = {
+    bind = true, -- Must be true, otherwise border configuration won't take effect
+    handler_opts = {
+      border = "rounded",
+    },
+    hint_enable = false, -- Some terminals may crash, disable it for stability
+    hi_parameter = "Search", -- Highlight color for current parameter
+  },
+  config = function(_, opts)
+    require("lsp_signature").setup(opts)
+  end,
+  },
+
+
+
+
+  {
+  "hrsh7th/nvim-cmp",
+  dependencies = {
+    "hrsh7th/cmp-nvim-lsp", -- LSP completion source
+    "hrsh7th/cmp-buffer",   -- Buffer word completion source
+    "hrsh7th/cmp-path",     -- Path completion source
+  },
+  config = function()
+    local cmp = require("cmp")
+    cmp.setup({
+      window = {
+      -- Popup menu uses rounded border
+      completion = cmp.config.window.bordered({ 
+	border = "rounded",
+	winhighlight = "Normal:CmpNormal"
+      }),
+      -- Documentation window also uses rounded border
+      documentation = cmp.config.window.bordered({ border = "rounded" }),
+    },
+    sources = {
+      { name = "nvim_lsp" },
+      { name = "buffer" },
+      { name = "path" },
+      },
+    mapping = cmp.mapping.preset.insert({
+      ["<C-Space>"] = cmp.mapping.complete(),
+      ["<CR>"] = cmp.mapping.confirm({ select = true }),
+      }),
+    })
+  end,
+  },
+
+
+
   -- FILE TREE
   {
     "nvim-tree/nvim-tree.lua",
@@ -56,6 +151,9 @@ require("lazy").setup({
 	require("catppuccin").setup({
 	  flavour = "mocha",
 	  transparent_background = true,
+	  integrations = {
+		  lualine = true,
+	  },
 	})
       vim.cmd.colorscheme("catppuccin")
     end,
@@ -138,6 +236,7 @@ require("lazy").setup({
   },
 })
 -- in init.lua
+vim.api.nvim_set_hl(0, "CmpNormal", { bg = "#181825" })
 vim.g.python3_host_prog = '/usr/bin/python3'
 vim.g.mapleader = ' '
 vim.keymap.set('n', '<leader>r', ':w<CR>:terminal python %<CR>' , { desc = 'Save and run Python' })

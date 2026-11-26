@@ -2,6 +2,7 @@
 
 CACHE_DIR="/tmp/spotify-art"
 mkdir -p "$CACHE_DIR"
+PIDFILE="$CACHE_DIR/notify.pid"
 
 playerctl --follow metadata --format '{{title}}|{{artist}}|{{mpris:artUrl}}|{{album}}' | \
 while IFS="|" read -r title artist arturl album; do
@@ -20,6 +21,10 @@ while IFS="|" read -r title artist arturl album; do
         # or: ICON="/usr/share/icons/.../some-default.png"
     fi
 
+    [ -f "$PIDFILE" ] && kill -9 "$(cat "$PIDFILE")" 2>/dev/null
+    pkill -9 notify-send.py
+
+
     # Get a human-readable app name for the notification
     APP_NAME=$(playerctl --player="$player" metadata --format '{{playerName}}' 2>/dev/null)
     [ -z "$APP_NAME" ] && APP_NAME="Now Playing"
@@ -28,4 +33,5 @@ while IFS="|" read -r title artist arturl album; do
       | while read -r action; do
             [ "$action" = "next" ] && playerctl --player="$player" next
         done &
+    echo $! > "$PIDFILE"
 done
